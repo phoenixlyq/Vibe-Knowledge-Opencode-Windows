@@ -20,7 +20,7 @@ import sys
 from pathlib import Path
 
 SKILL = Path(__file__).resolve().parents[1]
-AT = Path(os.environ.get("VK_AT", Path.home() / ".claude/skills/ai-teardown"))
+AT = Path(os.environ.get("VK_AT", Path(__file__).resolve().parents[1]))   # 默认用仓库自带 engine/（clone 即用）；装成 skill 时可用 VK_AT 覆盖
 DEFAULT_REF = Path(os.environ.get("VK_VOICE_REF") or Path(__file__).resolve().parents[1] / "assets/voice/default-voice-ref.wav")   # 默认：AI 设计的「科技博主沉稳男声」；想用自己的克隆音色就传 --voice-ref 或设 VK_VOICE_REF
 
 SEEK = 'pg.evaluate("(t) => window.__film.seek(t)", t)'

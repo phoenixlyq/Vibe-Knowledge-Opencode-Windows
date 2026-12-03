@@ -24,7 +24,7 @@ capture_output=True, text=True, encoding="utf-8", errors="replace"
 
 | 文件 | 位置 |
 |---|---|
-| `ai-teardown/engine/scripts/tts_mimo.py` | 请求体 + ffprobe |
+| `engine/scripts/tts_mimo.py` | 请求体 + ffprobe |
 | `vibe-knowledge/tools/qa.py` | ebur128 / freezedetect / ffprobe / OCR |
 | `workspace/examples/vk/scripts/clip2frames.py` | ffprobe |
 | `vibe-knowledge/tools/cover_first.py` | ffprobe |

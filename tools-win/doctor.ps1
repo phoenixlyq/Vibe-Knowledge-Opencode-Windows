@@ -3,19 +3,20 @@
   环境自检：确认 Windows 适配版能启动
 #>
 param(
-    [string]$SkillsDir = (Join-Path $env:USERPROFILE ".claude\skills")
+    [string]$Root = ""
 )
+if (-not $Root) { $Root = (Resolve-Path (Join-Path $PSScriptRoot "..")).Path }
 
 $ok = 0; $warn = 0; $bad = 0
 function Pass($m) { Write-Host "  [OK]   $m" -ForegroundColor Green; $script:ok++ }
 function Warn($m) { Write-Host "  [WARN] $m" -ForegroundColor Yellow; $script:warn++ }
 function Fail($m) { Write-Host "  [FAIL] $m" -ForegroundColor Red; $script:bad++ }
 
-Write-Host "== 技能目录 =="
-foreach ($n in @("vibe-knowledge", "ai-teardown")) {
-    $p = Join-Path $SkillsDir $n
-    if (Test-Path (Join-Path $p "SKILL.md")) { Pass "$n -> $p" } else { Fail "$n 未安装：$p" }
-}
+Write-Host "== 项目目录 =="
+if (Test-Path (Join-Path $Root "SKILL.md")) { Pass "skill 根 -> $Root" } else { Fail "缺少 SKILL.md：$Root" }
+if (Test-Path (Join-Path $Root "engine\cine\engine\core.js")) { Pass "cine 引擎 -> engine\cine" } else { Fail "缺少 cine 引擎：$Root\engine\cine" }
+if (Test-Path (Join-Path $Root "engine\scripts\tts_mimo.py")) { Pass "配音脚本 -> engine\scripts" } else { Fail "缺少 tts_mimo.py：$Root\engine\scripts" }
+if (Test-Path (Join-Path $Root "engine\assets\fonts\NotoSansSC-VF.ttf")) { Pass "中文字体 -> engine\assets\fonts" } else { Fail "缺少 NotoSansSC-VF.ttf" }
 
 Write-Host "== Python =="
 $py = if ($env:CINE_PY) { $env:CINE_PY } else { "python" }
