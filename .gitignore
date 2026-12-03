@@ -1,0 +1,22 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+.venv/
+venv/
+
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# 运行产物（skill 目录通常不含，防止误提交）
+build/
+output/
+stills/
+qa/
+*.log
+
+# 编辑器
+.vscode/
+.idea/
