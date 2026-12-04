@@ -154,6 +154,13 @@ def main():
     # 画面：有 COLD_SRC 时先拼那段现成画面，再接本课渲染；然后把案例片段逐段叠到各自的框里
     fps = 60
     out = B / f"lesson{lesson}.mp4"
+    # 没有冷开场拼接、没有案例片段：视频流直接复制，不重编码（137s 1080p60 从几分钟降到几秒，且少一代编码损失）
+    if not src and not info.get("clips"):
+        subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(B / "picture.mp4"), "-i", str(B / "final_mix.wav"),
+                        "-map", "0:v", "-map", "1:a", "-c:v", "copy", "-c:a", "aac", "-b:a", "192k",
+                        "-shortest", "-movflags", "+faststart", str(out)], check=True)
+        print(f"成片 → {out}（视频流直通）")
+        return
     ins, fc = [], []
     if src:
         a0, na = round(src["t0"] * fps), round(cold * fps)

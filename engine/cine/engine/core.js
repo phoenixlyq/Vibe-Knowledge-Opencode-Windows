@@ -66,7 +66,7 @@ async function boot() {
   $("ui").appendChild(subWrap);
   fit();
   if (film.TAIL) ctx.narr.total += film.TAIL;   // 旁白结束后再停 TAIL 秒（片尾地址卡、Logo 定格），build 里的 N.total 仍是旁白结束
-  window.__film = { duration: ctx.narr.total, from: start(), cold: film.COLD, coldSrc: film.COLD_SRC || null, fps: 60, seek, blur: film.blur || [], ready: true, meta: film.meta || {}, at: (s) => ctx.narr.t(s), sfx: film.sfx || [], sections: film.sections || [], subs: ctx.narr.subs, clips: film.clips || [], music: film.music || [] };
+  window.__film = { duration: ctx.narr.total, from: start(), cold: film.COLD, coldSrc: film.COLD_SRC || null, fps: 60, seek, blur: film.blur || [], shots: shots.map((s) => ({ from: s.from, to: s.to })), ready: true, meta: film.meta || {}, at: (s) => ctx.narr.t(s), sfx: film.sfx || [], sections: film.sections || [], subs: ctx.narr.subs, clips: film.clips || [], music: film.music || [] };
   if (q.has("play")) play(parseFloat(q.get("play") || String(start())));
   else seek(parseFloat(q.get("t") || String(start())));
 }

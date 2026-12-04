@@ -46,20 +46,22 @@ python -c "import glob,os; [print(os.path.basename(p),i+1) for r in [r'C:\Users\
 - 正确做法：`voice.ps1 -Lesson 02`（不带 `-Qa`），`.key` 命中会复用已有 wav，只补 `timings.json`。
 - 想回读质检且余额充足，再单独加 `-Qa`。
 
-## 三、渲染：必须后台启动，且不能中断
+## 三、渲染：分段增量，改一段不用整片重跑
 
-- 1080p60：51 秒成片 = 3077 帧，约 **25–30 分钟**。
-- 不要用前台命令等 `queue.ps1`，shell 超时会连子进程一起杀掉，`picture.mp4` 会残缺。
-- 正确姿势：
+- 1080p60 的瓶颈是逐帧截图：51 秒成片约 25–30 分钟（纯软件渲染）。默认已改成 **分段增量**：按 8 秒切段、段级缓存、探针校验，改哪段只重渲哪段。
+- 明确知道改了哪几拍，用 `-Only` 最快（跳过探针）：
   ```powershell
-  Start-Process -FilePath "powershell.exe" -ArgumentList '-NoProfile','-ExecutionPolicy','Bypass','-File','D:\Vibe知识大赏\workspace\examples\vk\cine\tools\queue.ps1' -WindowStyle Hidden
+  powershell -File $env:VK_WS\examples\vk\cine\tools\queue.ps1 -Only B05,B07
   ```
-  然后轮询：
+- 不要用前台命令等整片渲染，shell 超时会连子进程一起杀掉。后台启动 + 轮询 `segment.log`（不是 record.log）：
   ```powershell
-  $b="D:\Vibe知识大赏\workspace\examples\vk\lessons\02\build"
-  while(-not (Test-Path "$b\.delivered")){ Get-Content "$b\record.log" -Tail 1; Start-Sleep 30 }
+  Start-Process -FilePath "powershell.exe" -ArgumentList '-NoProfile','-ExecutionPolicy','Bypass','-File',"$env:VK_WS\examples\vk\cine\tools\queue.ps1" -WindowStyle Hidden
+  $b="$env:VK_WS\examples\vk\lessons\02\build"
+  while(-not (Test-Path "$b\.delivered")){ Get-Content "$b\segment.log" -Tail 1; Start-Sleep 30 }
   ```
-- `record.py` **没有断点续录**，中断就从头覆盖。不要中途 kill。
+- 默认 `--gpu auto`：Windows 先试 D3D11（核显实测约快 2 倍），失败自动切软件渲染。切换 GPU 后第一次会整片重渲。
+- 分段增量每段独立落盘，中断重跑只补没完成的段；`-Full` 的整片模式仍没有断点续录。
+- 详细原理、参数、实测速度见 `references/15-incremental.md`。
 - 渲染前清掉 8964 残留服务：
   ```powershell
   Get-CimInstance Win32_Process -Filter "Name='python.exe'" |

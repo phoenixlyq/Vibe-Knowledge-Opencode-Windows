@@ -25,6 +25,8 @@
 
 - **cine/queue.txt 被几个会话共用**。用 `>` 覆盖写，或者在已有 queue.sh 运行时再起一个，都会让两路 record.py 同时写同一个 picture.mp4，结果是长时间冻结，或者 H.264 数据直接损坏（04b 第一版冻了 80 秒）。做法：只用 `>>` 追加；先 `pgrep -f cine/tools/queue.sh`，有队列在跑就交给它；也可以绕开队列，直接按顺序跑 record.py → finish.py → deliver.sh。
 - **只换配乐不用重录画面**：改 film.js 的 music 后，只跑 finish.py + deliver.sh（约 1 分钟）。picture.mp4 不动。
+- **改一点就整片重渲**：Windows 的 queue.ps1 默认走 segment.py 分段增量（改哪段只重渲哪段）；明确知道改了哪拍用 `-Only B05,B07` 跳过探针，最快。别把 `-Force` 当日常。见 references/15-incremental.md。
+- **核显/软件渲染下并行反而更慢**：`-Jobs 2` 会让两个浏览器抢 GPU/CPU，实测总吞吐低于单实例；默认 1，独显再试。
 - **交付前一定跑 qa.py**：现在会报 >3 秒的静止画面；>10 秒的冻结基本就是录制出事了。
 
 ## 配乐
@@ -46,8 +48,9 @@
 - **MiMo 配音 400 `Invalid JSON in request body`**：`tts_mimo.py` / `tts.py` / `voice_audition.py` 用 `subprocess` 调 curl 发中文 body，`text=True` 默认按系统 GBK 编码，API 按 UTF-8 解析就失败。修法：所有读 curl / ffmpeg / ffprobe 输出的 `subprocess.run` 都加 `encoding="utf-8", errors="replace"`。本机已批量修 9 个脚本（tts_mimo / qa / clip2frames / cover_first / fx_render / make_lesson / mix / tts / voice_audition）；skill 更新后若复发，先跑一次 `tools-win/README-win-fixes.md` 里的补丁检查。
 - **402 `Insufficient account balance` 不要慌**：TTS 合成和 `--qa` 的 ASR 回读是两次调用。余额不足时通常 6 段 wav 已合成成功、只崩在回读。做法：去掉 `-Qa` 重跑 voice.ps1，`.key` 命中会直接复用 wav，只补 timings。`--qa` 永远是可选。
 - **qa.py 崩 `UnicodeDecodeError` / `re.findall got NoneType`**：同上，ffmpeg / ffprobe 输出用 GBK 解码。已修；换机复发时按上一条加 `encoding`。
-- **1080p60 渲染很慢，别用前台命令等**：51 秒成片约 3077 帧、25–30 分钟。前台跑 queue.ps1 会被 shell 超时连子进程一起杀掉，`picture.mp4` 不完整。做法：`Start-Process powershell -ArgumentList '-File','...\queue.ps1' -WindowStyle Hidden`，再轮询 `build\record.log` 到出现 `.delivered`。
-- **record.py 没有断点续录**：中断就从头覆盖，别在中途杀进程。
+- **1080p60 渲染很慢，别用前台命令等**：51 秒成片约 3077 帧、25–30 分钟。前台跑 queue.ps1 会被 shell 超时连子进程一起杀掉，`picture.mp4` 不完整。做法：`Start-Process powershell -ArgumentList '-File','...\queue.ps1' -WindowStyle Hidden`，再轮询 `build\segment.log` 到出现 `.delivered`。
+- **渲染慢的解法是增量，不是硬等**：默认分段增量 + D3D11（首次全片约 26–30 分钟；改一段约 2 分钟）。`--gpu auto` 会先试核显，失败自动切软件渲染。
+- **record.py（-Full）没有断点续录**：中断就从头覆盖；默认的分段增量（segment.py）每段独立落盘，中断重跑只补没完成的段。
 - **8964 端口会被残留 http.server 占住**：子 agent 跑完 stills 常留下 1–2 个 `python -m http.server 8964`。渲染前先 `Get-CimInstance Win32_Process` 查出来 `Stop-Process`，或直接结束所有 8964 服务。
 - **stills / qa 抽帧要抽「动作完成后」**：抽在拍头会抽到刚起笔的空黑板（本次 3.3s 就抽到 B01 框内空白）。取每拍末尾前 0.5–0.7s，或多抽 early / late 两张对照。
 - **Windows 没有 swiftc，qa.py 自动跳过 OCR**：上屏文字没法自动回读，只能人工看接触表 + 对 facts.md。要自动核对，需要另接 Windows OCR（PaddleOCR / Windows.Media.Ocr）。

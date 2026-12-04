@@ -28,6 +28,11 @@ PATCHED = SEEK + '; pg.evaluate("() => window.__vk ? window.__vk.wait() : null")
 
 
 def patch_tools(sd: Path):
+    # 分段增量渲染（改一段只重渲一段）；老系列里没有就补一份
+    seg = sd / "cine/tools/segment.py"
+    if not seg.exists():
+        shutil.copy(AT / "engine/cine/tools/segment.py", seg)
+        print(f"✓ 装入：{seg.relative_to(sd)}")
     for name in ("record.py", "stills.py"):
         p = sd / "cine/tools" / name
         s = p.read_text(encoding="utf-8")

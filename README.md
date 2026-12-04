@@ -48,6 +48,16 @@ powershell -File .\tools-win\qa.ps1 -Video .\workspace\output\01_片名.mp4
 
 工作区默认 `$env:VK_WS`（本机 `D:\Vibe知识大赏\workspace`），也可用 `-Workspace` 指定；首次新建会自动建工作区并拷入引擎。
 
+## 升级已有工作区（旧版建的系列）
+
+新 clone 的仓库只影响**新建**的系列；已经用旧版建好的 `workspace\examples\vk` 不会自动更新。跑一次：
+
+```powershell
+powershell -File .\tools-win\upgrade-series.ps1
+```
+
+它只同步 `cine\engine`、`cine\tools`（含分段增量渲染），备份旧文件到 `cine\_backup_<时间>/`；`lessons/`、`assets/`、`queue.txt` 不动。升级后第一次渲染会按新引擎指纹重建段缓存，之后改一段只重渲一段。
+
 ## 目录
 
 ```

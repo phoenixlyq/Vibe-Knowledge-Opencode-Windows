@@ -11,7 +11,7 @@ description: 「Vibe知识大赏」精品知识短片工作室：一个知识点
 - 工作区：`$env:VK_WS`（默认 `D:\Vibe知识大赏\workspace`）。
 - 新建一期：`powershell -File <skill>\tools-win\new-film.ps1 -Id 01 -Template A -Title "标题"`
 - 配音：`powershell -File <skill>\tools-win\voice.ps1 -Lesson 01 -Qa`
-- 渲染队列：`powershell -File <skill>\examples\vk\cine\tools\queue.ps1`
+- 渲染队列：`powershell -File $env:VK_WS\examples\vk\cine\tools\queue.ps1`（默认**分段增量**：改一段只重渲一段；`-Only B05,B07` 指定拍号，`-Full` 回整片，详见 references/15-incremental.md）
 - 质检：`powershell -File <skill>\tools-win\qa.ps1 -Video <成片.mp4>`
 - opencode 工具映射：
   - `AskUserQuestion` → opencode 的 `question` 工具
@@ -87,7 +87,7 @@ S=~/Desktop/vibe-knowledge/examples/vk; L=$S/lessons/<期号>
 | ⑤ 生成 | 增强档：Renoise 先图 + 音效 → 用户挑图 → 视频（首帧用选中的图）→ 下载、改名、clip2frames。基础档跳过 | `assets/` |
 | ⑥ 配音 + 配乐 | 先出 15–20 秒开场试听让用户定音色和语速 → `tts_mimo.py --gap 0.2` → `speed.py` → `check_timings.py` → `voice_post.py` → `fit_bgm.py` 按片长裁默认 BGM | `build/timings.json`、`assets/audio/bgm.wav` |
 | ⑦ 编 | film.js（know.js 组件）→ stills.py 接触表逐张看（含动画中途帧） | `stills/` |
-| ⑧ 渲 | queue.sh（record → finish → deliver） | 成片 |
+| ⑧ 渲 | queue.ps1（segment 分段增量 → finish；`-Only` 指定拍号，`-Full` 整片） | 成片 |
 | ⑨ 质检 | `qa.py` 接触表 + OCR 回读对照 facts.md + 响度；接触表里整段画面不变 = 录制出事，重录 | `qa/` |
 | **确认 3** | 用户看成片；改完出发布包，封面用 `cover_first.py` 接成开头帧 | `post.txt`、封面 |
 
@@ -103,6 +103,8 @@ python ~/.claude/skills/vibe-knowledge/tools/clip2frames.py $L/assets/clips/v01.
 cd $S && $CINE_PY cine/tools/stills.py <期号> lessons/<期号>/stills/sheet.png 1 B01+1 B02.title B05.count+0.5 …
 echo "<期号>|<片名>|<封面秒>" >> cine/queue.txt   # 只能追加！queue.txt 多会话共用
 pgrep -f cine/tools/queue.sh || CINE_PY=$CINE_PY cine/tools/queue.sh   # 已有队列在跑就别再起第二个，否则两路录制写坏同一个 picture.mp4
+# Windows：只改了某几拍 → 只重渲那几段（默认探针自动找脏段；明确知道改哪拍就用 -Only，最快）
+powershell -File $env:VK_WS\examples\vk\cine\tools\queue.ps1 -Only B05,B07
 python ~/.claude/skills/vibe-knowledge/tools/qa.py lessons/<期号>/build/lesson<期号>.mp4
 python ~/.claude/skills/vibe-knowledge/tools/cover_first.py <成片.mp4> cover_16x9.jpg <交付.mp4>   # 封面接成开头帧（0.5 秒），每期交付必做
 ```
@@ -124,6 +126,7 @@ voice.log 里回读 <95% 的拍删掉 `build/audio/<拍>.*` 重配；专名用 l
 | styles/INDEX.md | 风格库目录：44 套按 8 个家族分组（每套 STYLE.md + still.jpg，样片源码 styles/_samples/） |
 | references/13-duration.md | 时长与拆解细腻度：五项复杂度打分、四档时长（字数 / 拍数 / 细腻度 / 能讲到 / 要砍掉）、推荐规则、不匹配提醒、封面停留时长 |
 | references/14-pitfalls.md | 制作踩坑清单（按环节）：渲染队列共用、AI 器物图结构错、配音对齐断、Wan 下载失败、CSS 清底色、AAC 峰值… |
+| references/15-incremental.md | 分段增量渲染：改一段只重渲一段、探针校验、`-Only`/`-Frames`/`-Force`、缓存失效、GPU 与并行、实测速度 |
 | references/12-style-families.md | 风格家族与扩充路线：为什么 7 套显得单薄、风格 × 手法两条轴、87 种 UI 风格的取舍表、从 promo-video 借了什么、增强档风格踩坑（MJ 画成器物、年代词带偏服饰、ESRGAN 分块错位、画布等解码、Vision 投影） |
 | references/10-earshot.md | earshot 代码音效（252 个，MIT，0 积分）：安装、film.js 写法、知识片角色→音效对照表、对齐时机 |
 | references/11-absorbed.md | 吸星大法：14 个开源同类项目的旁白对位规则、9 种解说语法、结构与发布技巧、质检流程、12 个新风格候选、Vox 纸拼贴做法、许可证边界 |
